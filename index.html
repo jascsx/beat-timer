@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>4秒 / 5秒節拍正向碼表</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', 'Noto Sans TC', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .progress-ring__circle { transition: stroke-dashoffset 0.1s linear, stroke 0.3s ease; transform: rotate(-90deg); transform-origin: 50% 50%; }
+    @keyframes beatRipple {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.75); }
+      70% { transform: scale(1.2); box-shadow: 0 0 0 12px rgba(99, 102, 241, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+    }
+    .beat-pulse { animation: beatRipple 0.55s ease-out; }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex items-center justify-center p-4">
+
+  <main id="timerCard" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8">
+    <header class="flex items-center justify-between mb-5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2"></path><path d="M10 2h4"></path><path d="m19 7-1.5 1.5"></path>
+          </svg>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight">節拍正向碼表</h1>
+      </div>
+
+      <button id="soundToggleBtn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">
+        <span id="soundLabel">🔊 音效開啟</span>
+      </button>
+    </header>
+
+    <div id="statusBanner" class="mb-4 py-2 px-4 rounded-xl text-center text-sm font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+      已選擇每 4 秒響一次，按下開始後秒數將持續往上加
+    </div>
+
+    <div class="relative flex items-center justify-center my-4">
+      <svg class="w-60 h-60 sm:w-64 sm:h-64" viewBox="0 0 240 240">
+        <circle class="text-slate-200 dark:text-slate-800" stroke-width="10" stroke="currentColor" fill="transparent" r="106" cx="120" cy="120" />
+        <circle id="progressRing" class="progress-ring__circle text-indigo-600 dark:text-indigo-500" stroke-width="10" stroke-linecap="round" stroke="currentColor" fill="transparent" r="106" cx="120" cy="120" />
+      </svg>
+
+      <div class="absolute inset-0 flex flex-col items-center justify-center select-none">
+        <div id="timeDisplay" class="text-5xl sm:text-6xl font-bold tracking-wider tabular-nums text-slate-900 dark:text-white">00:00</div>
+        <div class="mt-2 px-3 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
+          累計 <span id="totalSecondsText">0</span> 秒
+        </div>
+        <span id="subStatusText" class="mt-1.5 text-[11px] font-medium uppercase tracking-widest text-slate-400 dark:text-slate-500">準備就緒</span>
+      </div>
+    </div>
+
+    <section class="mb-5">
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" data-interval="4" class="interval-btn py-3 px-4 rounded-2xl text-base font-bold bg-indigo-600 text-white shadow-md border border-indigo-600 cursor-pointer">每 4 秒響一次</button>
+        <button type="button" data-interval="5" class="interval-btn py-3 px-4 rounded-2xl text-base font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 cursor-pointer">每 5 秒響一次</button>
+      </div>
+    </section>
+
+    <section id="beatCard" class="mb-6 bg-slate-50 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div id="beatIndicator" class="w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-600"></div>
+        <div>
+          <div id="beatRuleTitle" class="text-sm font-bold">每 4 秒節拍提示</div>
+          <div class="text-xs text-slate-500">已響次數：<span id="beepCountText" class="font-bold text-indigo-600 dark:text-indigo-400">0</span> 次</div>
+        </div>
+      </div>
+      <div class="text-right">
+        <div class="text-[11px] text-slate-400">距離下次提示</div>
+        <div id="nextBeatCountdown" class="text-xl font-extrabold tabular-nums text-indigo-600 dark:text-indigo-400">4s</div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-3 gap-3">
+      <button id="startBtn" type="button" class="py-3.5 px-4 rounded-2xl font-bold text-white bg-emerald-600 active:scale-[0.98] shadow-lg disabled:opacity-40 cursor-pointer">開始</button>
+      <button id="pauseBtn" type="button" disabled class="py-3.5 px-4 rounded-2xl font-bold text-white bg-amber-500 active:scale-[0.98] shadow-lg disabled:opacity-40 cursor-pointer">暫停</button>
+      <button id="resetBtn" type="button" class="py-3.5 px-4 rounded-2xl font-bold text-slate-700 dark:text-slate-200 bg-slate-200 dark:bg-slate-800 active:scale-[0.98] cursor-pointer">重設</button>
+    </section>
+
+    <!-- 內建一鍵安裝按鈕（當瀏覽器支援安裝時自動顯示） -->
+    <button id="installAppBtn" type="button" class="hidden mt-4 w-full py-3 px-4 rounded-2xl font-bold text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 cursor-pointer">
+      📲 安裝到手機 / 電腦桌面
+    </button>
+  </main>
+
+  <script>
+    // 1. 動態生成 PWA Manifest（讓單一 HTML 檔案也能被識別為可安裝應用程式）
+    (function setupPWA() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#4f46e5"/><circle cx="256" cy="276" r="150" fill="none" stroke="#ffffff" stroke-width="32"/><path d="M256 186v96l64 42" fill="none" stroke="#ffffff" stroke-width="32" stroke-linecap="round"/><path d="M206 76h100" stroke="#ffffff" stroke-width="32" stroke-linecap="round"/></svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+      const manifest = {
+        name: '節拍正向碼表',
+        short_name: '節拍碼表',
+        start_url: location.href,
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#4f46e5',
+        icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+
+    // 監聽瀏覽器安裝提示事件
+    let deferredPrompt = null;
+    const installAppBtn = document.getElementById('installAppBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installAppBtn.classList.remove('hidden');
+    });
+
+    installAppBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installAppBtn.classList.add('hidden');
+    });
+
+    // 2. 高精度碼表與大音量提示音邏輯
+    const statusBanner = document.getElementById('statusBanner');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const totalSecondsText = document.getElementById('totalSecondsText');
+    const subStatusText = document.getElementById('subStatusText');
+    const progressRing = document.getElementById('progressRing');
+    const intervalButtons = document.querySelectorAll('.interval-btn');
+    const beatCard = document.getElementById('beatCard');
+    const beatIndicator = document.getElementById('beatIndicator');
+    const beatRuleTitle = document.getElementById('beatRuleTitle');
+    const beepCountText = document.getElementById('beepCountText');
+    const nextBeatCountdown = document.getElementById('nextBeatCountdown');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const soundLabel = document.getElementById('soundLabel');
+
+    const radius = progressRing.r.baseVal.value;
+    const circumference = radius * 2 * Math.PI;
+    progressRing.style.strokeDasharray = `${circumference} ${circumference}`;
+    progressRing.style.strokeDashoffset = circumference;
+
+    let beatIntervalSeconds = 4;
+    let isRunning = false;
+    let isSoundEnabled = true;
+    let startTime = 0;
+    let accumulatedMs = 0;
+    let lastBeepIndex = 0;
+    let rafId = null;
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playIntervalBeep() {
+      if (navigator.vibrate) navigator.vibrate(150);
+      if (!isSoundEnabled) return;
+      ensureAudioContext();
+      try {
+        const now = audioCtx.currentTime;
+        const duration = 0.22;
+        [880, 1320].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(idx === 0 ? 1.0 : 0.6, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        });
+      } catch (err) {}
+    }
+
+    function triggerBeatVisualFeedback() {
+      beatIndicator.classList.remove('bg-slate-300', 'dark:bg-slate-600', 'bg-emerald-500', 'beat-pulse');
+      beatIndicator.classList.add('bg-indigo-500');
+      beatCard.classList.add('border-indigo-400', 'bg-indigo-50/70', 'dark:bg-indigo-950/40');
+      void beatIndicator.offsetWidth;
+      beatIndicator.classList.add('beat-pulse');
+      setTimeout(() => {
+        beatIndicator.classList.remove('bg-indigo-500');
+        beatIndicator.classList.add(isRunning ? 'bg-emerald-500' : 'bg-slate-300');
+        beatCard.classList.remove('border-indigo-400', 'bg-indigo-50/70', 'dark:bg-indigo-950/40');
+      }, 450);
+    }
+
+    function render(elapsedMs) {
+      const totalSec = Math.floor(elapsedMs / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      timeDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      totalSecondsText.textContent = totalSec;
+
+      const cycleMs = beatIntervalSeconds * 1000;
+      const progress = (elapsedMs % cycleMs) / cycleMs;
+      progressRing.style.strokeDashoffset = circumference - progress * circumference;
+
+      const nextIn = beatIntervalSeconds - (totalSec % beatIntervalSeconds);
+      nextBeatCountdown.textContent = `${nextIn}s`;
+
+      const currentBeepIndex = Math.floor(totalSec / beatIntervalSeconds);
+      if (currentBeepIndex > lastBeepIndex) {
+        lastBeepIndex = currentBeepIndex;
+        beepCountText.textContent = lastBeepIndex;
+        playIntervalBeep();
+        triggerBeatVisualFeedback();
+      }
+    }
+
+    function tick() {
+      if (!isRunning) return;
+      render(accumulatedMs + (performance.now() - startTime));
+      rafId = requestAnimationFrame(tick);
+    }
+
+    startBtn.addEventListener('click', () => {
+      if (isRunning) return;
+      ensureAudioContext();
+      isRunning = true;
+      startTime = performance.now();
+      startBtn.disabled = true;
+      pauseBtn.disabled = false;
+      intervalButtons.forEach(b => b.disabled = true);
+      subStatusText.textContent = '持續計時中';
+      beatIndicator.className = 'w-4 h-4 rounded-full bg-emerald-500';
+      statusBanner.textContent = `計時進行中：每 ${beatIntervalSeconds} 秒響一次`;
+      rafId = requestAnimationFrame(tick);
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      if (!isRunning) return;
+      isRunning = false;
+      accumulatedMs += performance.now() - startTime;
+      cancelAnimationFrame(rafId);
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+      intervalButtons.forEach(b => b.disabled = false);
+      subStatusText.textContent = '已暫停';
+      beatIndicator.className = 'w-4 h-4 rounded-full bg-amber-500';
+      statusBanner.textContent = '計時已暫停';
+    });
+
+    resetBtn.addEventListener('click', () => {
+      isRunning = false;
+      cancelAnimationFrame(rafId);
+      accumulatedMs = 0;
+      lastBeepIndex = 0;
+      startBtn.disabled = false;
+      pauseBtn.disabled = true;
+      intervalButtons.forEach(b => b.disabled = false);
+      subStatusText.textContent = '準備就緒';
+      beatIndicator.className = 'w-4 h-4 rounded-full bg-slate-300 dark:bg-slate-600';
+      beepCountText.textContent = '0';
+      statusBanner.textContent = `已歸零重設，目前設定每 ${beatIntervalSeconds} 秒響一次`;
+      render(0);
+    });
+
+    intervalButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isRunning) return;
+        beatIntervalSeconds = parseInt(btn.dataset.interval, 10);
+        beatRuleTitle.textContent = `每 ${beatIntervalSeconds} 秒節拍提示`;
+        intervalButtons.forEach(b => {
+          const active = parseInt(b.dataset.interval, 10) === beatIntervalSeconds;
+          b.className = active
+            ? 'interval-btn py-3 px-4 rounded-2xl text-base font-bold bg-indigo-600 text-white shadow-md border border-indigo-600 cursor-pointer'
+            : 'interval-btn py-3 px-4 rounded-2xl text-base font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 cursor-pointer';
+        });
+        lastBeepIndex = Math.floor(Math.floor(accumulatedMs / 1000) / beatIntervalSeconds);
+        beepCountText.textContent = lastBeepIndex;
+        render(accumulatedMs);
+      });
+    });
+
+    soundToggleBtn.addEventListener('click', () => {
+      isSoundEnabled = !isSoundEnabled;
+      soundLabel.textContent = isSoundEnabled ? '🔊 音效開啟' : '🔇 靜音模式';
+    });
+
+    render(0);
+  </script>
+</body>
+</html>
